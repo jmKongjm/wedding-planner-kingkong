@@ -409,6 +409,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsCands3){d.honsu=hsApplyCands(d.honsu,HS_CANDS3);d.hsCands3=true;}
   if(!d.hsCands4){d.honsu=hsApplyCands(d.honsu,HS_CANDS4);d.hsCands4=true;}
   if(!d.hsTrim1){d.honsu=hsTrim1(d.honsu);d.hsTrim1=true;}
+  if(!d.hsTrim2){d.honsu=hsTrim2(d.honsu);d.hsTrim2=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1061,6 +1062,8 @@ function hsTrim1(list){return(list||[]).map(i=>{
   if(i.id==="hs_dtable")return{...i,cands:(i.cands||[]).filter(c=>c.pick||!String(c.link||"").includes("goods/1128758")).map(c=>String(c.link||"").includes("goods/1132881")&&!String(c.note||"").includes("화이트로")?{...c,note:c.note+"\n월넛은 주방이 무거워 보여서 화이트로 가는 쪽이 끌림"}:c)};
   if(i.id==="hs_closet")return{...i,cands:(i.cands||[]).map(c=>/goods\/(1141599|743214)/.test(String(c.link||""))&&!String(c.note||"").includes("화이트로")?{...c,note:c.note+"\n색은 화이트로 (깔끔하게)"}:c)};
   return i;});}
+/* 2026.12.21 전세라 벽 타공 불가: TV는 스탠드형으로 메모 */
+function hsTrim2(list){return(list||[]).map(i=>i.id!=="hs_tv"?i:{...i,cands:(i.cands||[]).map(c=>/더 프레임/.test(c.name)&&!String(c.note||"").includes("타공 불가")?{...c,note:c.note+"\n전세라 벽 타공 불가: 스탠드형 모델로 TV장 위에 올리기"}:c)});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
