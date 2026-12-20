@@ -101,6 +101,77 @@ function cleanName(name, store) {
   return n.trim().slice(0, 120);
 }
 
+// 크기, 용량, 무게처럼 들일 때 필요한 규격 문장만 페이지에서 골라내요
+function specText(html) {
+  const out = [];
+  const ldBlocks = html.match(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi) || [];
+  const visit = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach(visit);
+    for (const k of ["width", "height", "depth", "weight", "size"]) {
+      const v = n[k];
+      if (v) out.push(`${k}: ${typeof v === "object" ? [v.value, v.unitText || v.unitCode].filter(Boolean).join(" ") : v}`);
+    }
+    for (const ap of [].concat(n.additionalProperty || [])) if (ap?.name && ap?.value) out.push(`${ap.name}: ${ap.value}`);
+    if (n["@graph"]) visit(n["@graph"]);
+    if (n.offers) visit(n.offers);
+  };
+  for (const b of ldBlocks) { try { visit(JSON.parse(b.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, ""))); } catch { /* 건너뜀 */ } }
+  const text = html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|li|tr|td|th|dd|dt|h\d)>/gi, "\n").replace(/<[^>]+>/g, " ");
+  const re = /(가로|세로|높이|깊이|너비|폭\b|사이즈|크기|치수|규격|외형|용량|무게|중량|설치|소비전력|정격|\d{2,4}\s*[x×*X]\s*\d{2,4}|\d\s*(mm|cm)\b|\d\s*kg\b|\d\s*(L|리터)\b)/;
+  const seen = new Set();
+  for (const raw of text.split(/\n+/)) {
+    const line = decodeEntities(raw);
+    if (line.length < 4 || line.length > 180 || !re.test(line) || seen.has(line)) continue;
+    seen.add(line); out.push(line);
+    if (out.length >= 60) break;
+  }
+  return out.join("\n").slice(0, 3500);
+}
+
+const NOTE_SYS = `예비부부가 신혼집에 들일 가전이나 가구의 후보 메모를 씁니다. 신혼집에 들이기 전에 알아야 할 것만 짧게 씁니다.
+
+규칙:
+- 크기, 용량, 무게는 주어진 상품 페이지 내용이나 웹 검색으로 확인한 값만 씁니다. 확인하지 못했으면 size를 빈 문자열로 둡니다. 절대 지어내지 않습니다.
+- 크기는 "폭 912 x 높이 1853 x 깊이 913mm"처럼 폭, 높이, 깊이 순서로 씁니다. 침대나 매트리스는 "가로 1500 x 세로 2000mm"처럼 씁니다.
+- notes는 이 제품 종류에 실제로 해당하는 것만 2~4개, 한 줄에 45자 안팎으로 씁니다. 예: 벽과 띄워야 하는 간격, 현관과 엘리베이터 반입, 문 열림 방향, 전원 콘센트, 급수와 배수, 조립 필요 여부, 사다리차, 소음.
+- 제품 정보로 확인한 내용은 단정하게, 확인하지 못한 내용은 "~인지 확인하세요"처럼 씁니다.
+- 가운뎃점과 긴 줄표는 쓰지 않습니다.
+
+최종 답변은 JSON 하나만 출력합니다. 백틱이나 설명을 붙이지 않습니다.
+{"size":"크기 또는 빈 문자열","spec":"용량, 무게, 소비전력 등 한 줄 또는 빈 문자열","notes":["알아둘 점"]}`;
+
+async function makeNotes(url, name, specs) {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return { error: "서버에 ANTHROPIC_API_KEY가 없어요" };
+  const model = (process.env.ANTHROPIC_MODEL || DEFAULT_MODEL).trim();
+  const user = `제품명: ${name || "(모름)"}\n상품 링크: ${url}\n\n<상품 페이지에서 뽑은 규격 문장>\n${specs || "(페이지 내용을 읽지 못했어요)"}\n</상품 페이지에서 뽑은 규격 문장>\n\n규격 문장에 크기가 없거나 부족하면 웹 검색으로 이 모델의 공식 규격을 찾아 보세요.`;
+  const body = {
+    model, max_tokens: 1000, system: NOTE_SYS, messages: [{ role: "user", content: user }],
+    tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2, user_location: { type: "approximate", country: "KR", timezone: "Asia/Seoul" } }],
+  };
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: `[${r.status}] ${d?.error?.message || "API error"}` };
+    const txt = (d.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join("");
+    const i = txt.lastIndexOf('{"size"') >= 0 ? txt.lastIndexOf('{"size"') : txt.lastIndexOf("{");
+    const j = txt.lastIndexOf("}");
+    if (i < 0 || j < i) return { error: "AI 답변을 읽지 못했어요" };
+    const o = JSON.parse(txt.slice(i, j + 1).replace(/[\x00-\x1F]/g, " "));
+    const clean = (x) => String(x || "").replace(/[·—–]/g, ", ").trim();
+    const notes = (Array.isArray(o.notes) ? o.notes : []).map(clean).filter(Boolean).slice(0, 4);
+    const lines = [o.size ? "크기: " + clean(o.size) : "크기: 정보를 찾지 못했어요. 상세 페이지에서 확인하세요", clean(o.spec), ...notes.map((n) => "- " + n)].filter(Boolean);
+    return { memo: lines.join("\n"), size: clean(o.size) };
+  } catch (e) {
+    return { error: String(e?.message || e) };
+  }
+}
+
 async function readPage(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -173,6 +244,10 @@ export default async function handler(req, res) {
   if (!/^https?:$/.test(url.protocol) || blockedHost(url.hostname)) return res.status(400).json({ error: "이 주소는 열 수 없어요" });
 
   const page = await readPage(url.href);
+  if ((req.body || {}).mode === "notes") {
+    const r = await makeNotes(page.finalUrl || url.href, String((req.body || {}).name || "").slice(0, 150), page.html ? specText(page.html) : "");
+    return res.status(r.error ? 502 : 200).json(r);
+  }
   let host = url.hostname;
   try { host = new URL(page.finalUrl).hostname; } catch { /* 원래 주소 유지 */ }
   const store0 = storeOf(host) || storeOf(url.hostname);

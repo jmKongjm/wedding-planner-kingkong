@@ -1048,13 +1048,19 @@ function HonsuTab({data,setData,showT}){
   const[tipsOpen,setTipsOpen]=useState(()=>{try{const v=localStorage.getItem("wp_hs_tips");return v===null?window.innerWidth>768:v!=="0";}catch{return true;}});
   const E0={name:"",cat:"big",phase:1,status:"todo",est:"",paid:"",payer:"",payerEtc:"",store:"",delivDate:"",memo:""};
   const[edId,setEdId]=useState(null);const[ef,setEf]=useState(E0);const[addOpen,setAddOpen]=useState(false);const[af,setAf]=useState(E0);
-  const C0={name:"",price:"",store:"",link:"",note:""};const[cdId,setCdId]=useState(null);const[cf,setCf]=useState(C0);const[cfLoad,setCfLoad]=useState(false);const[cfMsg,setCfMsg]=useState(null);
+  const C0={name:"",price:"",store:"",link:"",note:""};const[cdId,setCdId]=useState(null);const[cf,setCf]=useState(C0);const[cfLoad,setCfLoad]=useState(false);const[cfMsg,setCfMsg]=useState(null);const[cfNote,setCfNote]=useState(null);
+  const loadNotes=async(url,name)=>{setCfNote("loading");
+    try{const r=await fetch("/api/product-info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,name,mode:"notes"})});const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.memo){setCfNote("fail");return;}
+      setCf(v=>v.link&&v.link!==url&&!url.startsWith(v.link)?v:{...v,note:v.note.trim()?v.note.trim()+"\n"+d.memo:d.memo});setCfNote("done");
+    }catch{setCfNote("fail");}};
   const fetchProd=async raw=>{const url=String(raw||"").trim().match(/https?:\/\/\S+/)?.[0];if(!url){setCfMsg({ok:false,t:"https://로 시작하는 상품 링크를 넣어 주세요"});return;}
-    setCf(v=>({...v,link:url}));setCfLoad(true);setCfMsg(null);
+    setCf(v=>({...v,link:url}));setCfLoad(true);setCfMsg(null);setCfNote(null);
     try{const r=await fetch("/api/product-info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});const d=await r.json().catch(()=>({}));
       if(!r.ok||!d.ok){setCf(v=>({...v,store:v.store||d.store||""}));setCfMsg({ok:false,t:(d.error||d.reason||"정보를 찾지 못했어요")+". 제품명과 가격은 직접 적어 주세요."});return;}
       setCf(v=>({...v,link:d.finalUrl&&/^https?:/.test(d.finalUrl)?d.finalUrl:url,name:d.name||v.name,price:d.price?String(d.price):v.price,store:d.store||v.store}));
       setCfMsg({ok:true,t:(d.price?"제품명과 가격을 불러왔어요.":"제품명을 불러왔어요. 가격은 직접 적어 주세요.")+" 옵션이나 할인에 따라 실제 가격은 다를 수 있으니 확인 후 추가하세요."});
+      loadNotes(d.finalUrl&&/^https?:/.test(d.finalUrl)?d.finalUrl:url,d.name||"");
     }catch(e){setCfMsg({ok:false,t:"불러오지 못했어요 ("+(e?.message||e)+"). 직접 적어 주세요."});}finally{setCfLoad(false);}};
   const[dateOpen,setDateOpen]=useState(false);const[df,setDf]=useState({groom:"",bride:""});
   const upd=(id,patch)=>setData({...data,honsu:items.map(i=>i.id===id?{...i,...patch}:i)});
@@ -1067,9 +1073,9 @@ function HonsuTab({data,setData,showT}){
   const toggleDone=i=>upd(i.id,{status:i.status==="done"?"todo":"done"});
   /* 후보 비교 */
   const cdItem=items.find(i=>i.id===cdId);
-  const addCand=()=>{if(!cdItem||!cf.name.trim())return;upd(cdId,{cands:[...(cdItem.cands||[]),{id:"c"+Date.now(),name:cf.name.trim(),price:parseInt(cf.price)||0,store:cf.store.trim(),link:cf.link.trim(),note:cf.note.trim(),pick:false}]});setCf(C0);setCfMsg(null);};
+  const addCand=()=>{if(!cdItem||!cf.name.trim())return;upd(cdId,{cands:[...(cdItem.cands||[]),{id:"c"+Date.now(),name:cf.name.trim(),price:parseInt(cf.price)||0,store:cf.store.trim(),link:cf.link.trim(),note:cf.note.trim(),pick:false}]});setCf(C0);setCfMsg(null);setCfNote(null);};
   const rmCand=cid=>upd(cdId,{cands:(cdItem.cands||[]).filter(c=>c.id!==cid)});
-  const pickCand=c=>{const un=c.pick;const patch={cands:(cdItem.cands||[]).map(x=>({...x,pick:un?false:x.id===c.id}))};if(!un){if(c.price)patch.est=c.price;if(c.store)patch.store=c.store;if(cdItem.status==="todo"||cdItem.status==="check")patch.status="pick";}upd(cdId,patch);if(!un)showT("이 제품으로 정했어요. 예상 금액도 채웠어요");};
+  const pickCand=c=>{const un=c.pick;const patch={cands:(cdItem.cands||[]).map(x=>({...x,pick:un?false:x.id===c.id}))};if(!un){if(c.price)patch.est=c.price;if(c.store)patch.store=c.store;if(c.note&&!String(cdItem.memo||"").includes(c.note))patch.memo=[cdItem.memo,c.note].filter(x=>x&&String(x).trim()).join("\n");if(cdItem.status==="todo"||cdItem.status==="check")patch.status="pick";}upd(cdId,patch);if(!un)showT("이 제품으로 정했어요. 금액과 메모도 품목에 채웠어요");};
   /* 집계 */
   const need=items.filter(i=>!hsOff(i));const est=need.reduce((s,i)=>s+hsAmt(i),0),paid=need.reduce((s,i)=>s+(Number(i.paid)||0),0);
   const phStat=k=>{const a=need.filter(i=>i.phase===k);return{n:a.length,d:a.filter(i=>i.status==="done").length,est:a.reduce((s,i)=>s+hsAmt(i),0)};};
@@ -1123,7 +1129,7 @@ function HonsuTab({data,setData,showT}){
             <select aria-label="준비 시점" value={i.phase} onChange={e=>upd(i.id,{phase:Number(e.target.value)})} style={{...sel,background:P.periLt,color:P.periDk}}>{HS_PHASE.map(p=><option key={p.k} value={p.k}>{p.s} {p.l}</option>)}</select>
             <select aria-label="상태" value={i.status} onChange={e=>upd(i.id,{status:e.target.value})} style={{...sel,background:sb,color:sf}}>{HS_ST.map(s=><option key={s.k} value={s.k}>{s.l}</option>)}</select>
             <span style={{fontSize:16,fontWeight:700,color:amt>0?P.text:P.textMuted,minWidth:96,textAlign:"right",marginLeft:"auto"}}>{off?"":amt>0?fmtW(amt):"금액 미입력"}</span>
-            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);setCfMsg(null);}}>🔍 후보{nc>0?" "+nc:""}</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
+            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);setCfMsg(null);setCfNote(null);}}>🔍 후보{nc>0?" "+nc:""}</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
           </div>
           {(meta.length>0||(!off&&Number(i.paid)>0))&&<div style={{fontSize:14,color:P.textSub,margin:"7px 0 0 29px",lineHeight:1.6}}>{[...meta,(!off&&Number(i.paid)>0)?"결제 "+fmtW(Number(i.paid)):""].filter(Boolean).join("  /  ")}</div>}
           {i.memo&&<div style={{fontSize:14,color:P.textSub,margin:"5px 0 0 29px",lineHeight:1.6,whiteSpace:"pre-line"}}>📝 {i.memo}</div>}
@@ -1154,7 +1160,8 @@ function HonsuTab({data,setData,showT}){
         <div style={{fontSize:13,lineHeight:1.6,marginBottom:10,minHeight:18,color:cfMsg?(cfMsg.ok?P.greenDk:"#B85C58"):P.textMuted}}>{cfLoad?"상품 정보를 찾고 있어요. 길면 20초쯤 걸려요.":cfMsg?cfMsg.t:"링크를 붙여넣으면 제품명, 가격, 구매처를 자동으로 채워요."}</div>
         <input style={{...MI,marginBottom:8}} placeholder="제품명과 모델명 (예: LG 디오스 오브제 M874GBB)" value={cf.name} onChange={e=>setCf({...cf,name:e.target.value})}/>
         <div style={{display:"flex",gap:8,marginBottom:8}}><input style={{...MI,flex:1}} type="number" inputMode="numeric" placeholder="가격" value={cf.price} onChange={e=>setCf({...cf,price:e.target.value})}/><input style={{...MI,flex:1}} placeholder="구매처" value={cf.store} onChange={e=>setCf({...cf,store:e.target.value})}/></div>
-        <textarea style={{...MI,minHeight:56,resize:"vertical",marginBottom:10,lineHeight:1.6}} placeholder="메모 (크기, 장단점, 사은품, 배송 가능일 등)" value={cf.note} onChange={e=>setCf({...cf,note:e.target.value})}/>
+        {cfNote&&<div style={{fontSize:13,lineHeight:1.6,marginBottom:6,color:cfNote==="fail"?"#B85C58":cfNote==="done"?P.greenDk:P.textMuted}}>{cfNote==="loading"?"크기와 들일 때 알아둘 점을 찾고 있어요. 20~40초 걸릴 수 있어요.":cfNote==="done"?"크기와 알아둘 점을 메모에 채웠어요. AI가 정리한 내용이라 실측과 상세 페이지로 한 번 더 확인하세요.":"크기 정보를 찾지 못했어요. 상세 페이지에서 확인해 메모에 적어 주세요."}</div>}
+        <textarea style={{...MI,minHeight:cf.note.split("\n").length>2?120:56,resize:"vertical",marginBottom:10,lineHeight:1.6}} placeholder="메모 (크기, 장단점, 사은품, 배송 가능일 등)" value={cf.note} onChange={e=>setCf({...cf,note:e.target.value})}/>
         <button style={{...S.btn,width:"100%"}} onClick={addCand}>후보 추가</button></div></>;})()}
     </Modal>
   </div>;}
