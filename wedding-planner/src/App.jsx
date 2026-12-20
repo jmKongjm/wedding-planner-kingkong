@@ -1048,7 +1048,14 @@ function HonsuTab({data,setData,showT}){
   const[tipsOpen,setTipsOpen]=useState(()=>{try{const v=localStorage.getItem("wp_hs_tips");return v===null?window.innerWidth>768:v!=="0";}catch{return true;}});
   const E0={name:"",cat:"big",phase:1,status:"todo",est:"",paid:"",payer:"",payerEtc:"",store:"",delivDate:"",memo:""};
   const[edId,setEdId]=useState(null);const[ef,setEf]=useState(E0);const[addOpen,setAddOpen]=useState(false);const[af,setAf]=useState(E0);
-  const C0={name:"",price:"",store:"",link:"",note:""};const[cdId,setCdId]=useState(null);const[cf,setCf]=useState(C0);
+  const C0={name:"",price:"",store:"",link:"",note:""};const[cdId,setCdId]=useState(null);const[cf,setCf]=useState(C0);const[cfLoad,setCfLoad]=useState(false);const[cfMsg,setCfMsg]=useState(null);
+  const fetchProd=async raw=>{const url=String(raw||"").trim().match(/https?:\/\/\S+/)?.[0];if(!url){setCfMsg({ok:false,t:"https://로 시작하는 상품 링크를 넣어 주세요"});return;}
+    setCf(v=>({...v,link:url}));setCfLoad(true);setCfMsg(null);
+    try{const r=await fetch("/api/product-info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.ok){setCf(v=>({...v,store:v.store||d.store||""}));setCfMsg({ok:false,t:(d.error||d.reason||"정보를 찾지 못했어요")+". 제품명과 가격은 직접 적어 주세요."});return;}
+      setCf(v=>({...v,link:d.finalUrl&&/^https?:/.test(d.finalUrl)?d.finalUrl:url,name:d.name||v.name,price:d.price?String(d.price):v.price,store:d.store||v.store}));
+      setCfMsg({ok:true,t:(d.price?"제품명과 가격을 불러왔어요.":"제품명을 불러왔어요. 가격은 직접 적어 주세요.")+" 옵션이나 할인에 따라 실제 가격은 다를 수 있으니 확인 후 추가하세요."});
+    }catch(e){setCfMsg({ok:false,t:"불러오지 못했어요 ("+(e?.message||e)+"). 직접 적어 주세요."});}finally{setCfLoad(false);}};
   const[dateOpen,setDateOpen]=useState(false);const[df,setDf]=useState({groom:"",bride:""});
   const upd=(id,patch)=>setData({...data,honsu:items.map(i=>i.id===id?{...i,...patch}:i)});
   const toggleTips=()=>{const n=!tipsOpen;setTipsOpen(n);try{localStorage.setItem("wp_hs_tips",n?"1":"0");}catch{}};
@@ -1060,7 +1067,7 @@ function HonsuTab({data,setData,showT}){
   const toggleDone=i=>upd(i.id,{status:i.status==="done"?"todo":"done"});
   /* 후보 비교 */
   const cdItem=items.find(i=>i.id===cdId);
-  const addCand=()=>{if(!cdItem||!cf.name.trim())return;upd(cdId,{cands:[...(cdItem.cands||[]),{id:"c"+Date.now(),name:cf.name.trim(),price:parseInt(cf.price)||0,store:cf.store.trim(),link:cf.link.trim(),note:cf.note.trim(),pick:false}]});setCf(C0);};
+  const addCand=()=>{if(!cdItem||!cf.name.trim())return;upd(cdId,{cands:[...(cdItem.cands||[]),{id:"c"+Date.now(),name:cf.name.trim(),price:parseInt(cf.price)||0,store:cf.store.trim(),link:cf.link.trim(),note:cf.note.trim(),pick:false}]});setCf(C0);setCfMsg(null);};
   const rmCand=cid=>upd(cdId,{cands:(cdItem.cands||[]).filter(c=>c.id!==cid)});
   const pickCand=c=>{const un=c.pick;const patch={cands:(cdItem.cands||[]).map(x=>({...x,pick:un?false:x.id===c.id}))};if(!un){if(c.price)patch.est=c.price;if(c.store)patch.store=c.store;if(cdItem.status==="todo"||cdItem.status==="check")patch.status="pick";}upd(cdId,patch);if(!un)showT("이 제품으로 정했어요. 예상 금액도 채웠어요");};
   /* 집계 */
@@ -1116,7 +1123,7 @@ function HonsuTab({data,setData,showT}){
             <select aria-label="준비 시점" value={i.phase} onChange={e=>upd(i.id,{phase:Number(e.target.value)})} style={{...sel,background:P.periLt,color:P.periDk}}>{HS_PHASE.map(p=><option key={p.k} value={p.k}>{p.s} {p.l}</option>)}</select>
             <select aria-label="상태" value={i.status} onChange={e=>upd(i.id,{status:e.target.value})} style={{...sel,background:sb,color:sf}}>{HS_ST.map(s=><option key={s.k} value={s.k}>{s.l}</option>)}</select>
             <span style={{fontSize:16,fontWeight:700,color:amt>0?P.text:P.textMuted,minWidth:96,textAlign:"right",marginLeft:"auto"}}>{off?"":amt>0?fmtW(amt):"금액 미입력"}</span>
-            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);}}>🔍 후보{nc>0?" "+nc:""}</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
+            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);setCfMsg(null);}}>🔍 후보{nc>0?" "+nc:""}</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
           </div>
           {(meta.length>0||(!off&&Number(i.paid)>0))&&<div style={{fontSize:14,color:P.textSub,margin:"7px 0 0 29px",lineHeight:1.6}}>{[...meta,(!off&&Number(i.paid)>0)?"결제 "+fmtW(Number(i.paid)):""].filter(Boolean).join("  /  ")}</div>}
           {i.memo&&<div style={{fontSize:14,color:P.textSub,margin:"5px 0 0 29px",lineHeight:1.6,whiteSpace:"pre-line"}}>📝 {i.memo}</div>}
@@ -1143,9 +1150,10 @@ function HonsuTab({data,setData,showT}){
         <div style={{display:"flex",gap:6,marginTop:10,flexWrap:"wrap",alignItems:"center"}}><button style={{...chip,background:c.pick?P.greenDk:"#fff",color:c.pick?"#fff":P.periDk,borderColor:c.pick?P.greenDk:P.border}} onClick={()=>pickCand(c)}>{c.pick?"결정됨 (취소)":"이걸로 결정"}</button>{c.link&&/^https?:\/\//.test(c.link)&&<a href={c.link} target="_blank" rel="noopener" style={{...chip,textDecoration:"none"}}>링크 열기</a>}<button aria-label="후보 삭제" style={{...S.dbtn,marginLeft:"auto"}} onClick={()=>rmCand(c.id)}>✕</button></div>
       </div>)}
       <div style={{borderTop:"1px dashed "+P.border,paddingTop:14,marginTop:4}}><div style={{fontSize:15,fontWeight:700,color:P.periDk,marginBottom:10}}>후보 추가</div>
+        <div style={{display:"flex",gap:8,marginBottom:6}}><input style={{...MI,flex:1}} placeholder="상품 링크를 붙여넣으세요 (쿠팡, 네이버, 삼성닷컴 등)" value={cf.link} onChange={e=>setCf({...cf,link:e.target.value})} onPaste={e=>{const t=e.clipboardData.getData("text");if(/https?:\/\//.test(t)){e.preventDefault();fetchProd(t);}}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();fetchProd(cf.link);}}}/><button type="button" disabled={cfLoad} onClick={()=>fetchProd(cf.link)} style={{padding:"0 16px",borderRadius:11,border:"none",background:cfLoad?P.periLt:P.periDk,color:cfLoad?P.periDk:"#fff",fontSize:15,fontWeight:700,cursor:cfLoad?"default":"pointer",fontFamily:FONT,whiteSpace:"nowrap"}}>{cfLoad?"불러오는 중...":"불러오기"}</button></div>
+        <div style={{fontSize:13,lineHeight:1.6,marginBottom:10,minHeight:18,color:cfMsg?(cfMsg.ok?P.greenDk:"#B85C58"):P.textMuted}}>{cfLoad?"상품 정보를 찾고 있어요. 길면 20초쯤 걸려요.":cfMsg?cfMsg.t:"링크를 붙여넣으면 제품명, 가격, 구매처를 자동으로 채워요."}</div>
         <input style={{...MI,marginBottom:8}} placeholder="제품명과 모델명 (예: LG 디오스 오브제 M874GBB)" value={cf.name} onChange={e=>setCf({...cf,name:e.target.value})}/>
         <div style={{display:"flex",gap:8,marginBottom:8}}><input style={{...MI,flex:1}} type="number" inputMode="numeric" placeholder="가격" value={cf.price} onChange={e=>setCf({...cf,price:e.target.value})}/><input style={{...MI,flex:1}} placeholder="구매처" value={cf.store} onChange={e=>setCf({...cf,store:e.target.value})}/></div>
-        <input style={{...MI,marginBottom:8}} placeholder="링크 (https://)" value={cf.link} onChange={e=>setCf({...cf,link:e.target.value})}/>
         <textarea style={{...MI,minHeight:56,resize:"vertical",marginBottom:10,lineHeight:1.6}} placeholder="메모 (크기, 장단점, 사은품, 배송 가능일 등)" value={cf.note} onChange={e=>setCf({...cf,note:e.target.value})}/>
         <button style={{...S.btn,width:"100%"}} onClick={addCand}>후보 추가</button></div></>;})()}
     </Modal>
