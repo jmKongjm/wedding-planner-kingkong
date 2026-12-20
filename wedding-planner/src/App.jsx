@@ -403,6 +403,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(d.keyDates)d.keyDates=d.keyDates.filter(k=>k.id!=="auto_photo"&&k.id!=="auto_fitting");
   if(!Array.isArray(d.honsu))d.honsu=hsSeed();if(!d.honsuDates)d.honsuDates={groom:"2027-01-29",bride:""};
   if(!d.hsApplied1){d.honsu=hsApplySk(d.honsu);d.hsApplied1=true;}
+  if(!d.hsApplied2){d.honsu=hsApplyHl(d.honsu);d.hsApplied2=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1042,6 +1043,9 @@ const HS_SK={
  mattress:{phase:1},bedframe:{phase:1},closet:{phase:1},dresser:{phase:2,memo:"정민이 입주할 때"},drawer:{phase:1}};
 function hsApplySk(list){const out=(list||[]).map(i=>{const k=i.id.replace(/^hs_/,"");const p=HS_SK[k];if(!p)return i;const pr=["order","done"].includes(i.status);return{...i,phase:p.phase,status:pr?i.status:(p.status||(i.status==="own"&&!p.status?"todo":i.status)),memo:p.memo!==undefined?p.memo:i.memo};});
   if(!out.some(i=>i.id==="hs_c_rice_rack"))out.push({id:"hs_c_rice_rack",custom:true,cat:"dining",name:"수납장 (밥솥, 커피머신)",phase:2,status:"todo",est:0,paid:0,payer:"",payerEtc:"",store:"",delivDate:"",memo:"",cands:[]});return out;}
+/* 2026.12.20 박람회에서 안 보고 따로 사도 되는 품목에 형광펜 표시를 한 번 반영 (이미 있음, 안 사기로 한 품목은 제외) */
+const HS_HL=["rice","vacuum","air","iron","dish","water","ac_living","drawer","dresser","desk","shelf","tvstand","sofatable","dtable","dchair","rack","c_rice_rack","bedding","curtain","dishes","pots","towel","internet","light","rug"];
+function hsApplyHl(list){const set=new Set(HS_HL.map(k=>"hs_"+k));return(list||[]).map(i=>set.has(i.id)&&!hsOff(i)?{...i,hl:true}:i);}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
   const[ph,setPh]=useState(1);const[cat,setCat]=useState("all");const[hideDone,setHideDone]=useState(false);const[tipId,setTipId]=useState(null);
@@ -1118,6 +1122,7 @@ function HonsuTab({data,setData,showT}){
     {/* 필터 */}
     <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",marginBottom:12}}>{[{k:"all",l:"전체",ic:""},...HS_CAT].map(c=>{const on=cat===c.k;const n=items.filter(i=>(ph===0||i.phase===ph)&&(c.k==="all"||i.cat===c.k)).length;return<button key={c.k} onClick={()=>setCat(c.k)} style={{padding:"7px 13px",borderRadius:20,border:"none",fontSize:14,fontWeight:on?700:500,background:on?P.periDk:P.periLt,color:on?"#fff":P.periDk,cursor:"pointer",fontFamily:FONT}}>{c.ic} {c.l} <span style={{opacity:0.75,fontWeight:400}}>{n}</span></button>;})}
       <label style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:6,fontSize:14,color:P.textSub,cursor:"pointer"}}><input type="checkbox" checked={hideDone} onChange={e=>setHideDone(e.target.checked)} style={{width:16,height:16,accentColor:P.periDk}}/>끝난 품목 숨기기</label></div>
+    {items.some(i=>i.hl)&&<div style={{fontSize:14,color:P.textSub,margin:"0 2px 12px",lineHeight:1.6}}><span style={{background:"linear-gradient(transparent 45%,#FFEE70 45%)",padding:"0 3px",fontWeight:700,color:P.text}}>형광펜</span> 표시는 박람회에서 안 보고 따로 사도 되는 품목이에요. 🖍️ 버튼으로 켜고 끌 수 있어요.</div>}
     {shown.length===0&&<div style={S.empty}>{items.length===0?"품목을 추가해 보세요":"이 조건에 맞는 품목이 없어요"}</div>}
     {/* 목록 */}
     {HS_CAT.map(c=>{const rows=shown.filter(i=>i.cat===c.k).sort((a,b)=>a.phase-b.phase);if(!rows.length)return null;const nd=rows.filter(i=>!hsOff(i));return<div key={c.k} style={{...S.card,marginBottom:12,padding:"6px 20px"}}>
@@ -1125,11 +1130,11 @@ function HonsuTab({data,setData,showT}){
       {rows.map((i,idx)=>{const off=hsOff(i),done=i.status==="done",[sb,sf]=hsStC(i.status),amt=hsAmt(i),tip=hsTip(i.id),nc=(i.cands||[]).length,pk=(i.cands||[]).find(x=>x.pick);const meta=[pk?"제품 "+pk.name:"",i.store?"구매처 "+i.store:"",i.delivDate?"배송 "+fmtDate(i.delivDate):"",payerLabel(i)?payerLabel(i)+" 결제":""].filter(Boolean);
         return<div key={i.id} style={{padding:"13px 0",borderBottom:idx<rows.length-1?"1px solid "+P.border:"none",opacity:off?0.62:1}}>
           <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-            <label style={{display:"flex",alignItems:"center",gap:9,flex:"1 1 170px",minWidth:0,cursor:off?"default":"pointer"}}>{off?<span style={{width:20,textAlign:"center",fontSize:15,color:P.textMuted,flexShrink:0}}>{i.status==="own"?"🏠":"✕"}</span>:<input type="checkbox" checked={done} onChange={()=>toggleDone(i)} style={{width:20,height:20,accentColor:P.greenDk,flexShrink:0}}/>}<span style={{fontSize:17,fontWeight:700,color:P.text,textDecoration:done?"line-through":"none",textDecorationColor:P.textMuted}}>{i.name}</span></label>
+            <label style={{display:"flex",alignItems:"center",gap:9,flex:"1 1 170px",minWidth:0,cursor:off?"default":"pointer"}}>{off?<span style={{width:20,textAlign:"center",fontSize:15,color:P.textMuted,flexShrink:0}}>{i.status==="own"?"🏠":"✕"}</span>:<input type="checkbox" checked={done} onChange={()=>toggleDone(i)} style={{width:20,height:20,accentColor:P.greenDk,flexShrink:0}}/>}<span style={{fontSize:17,fontWeight:700,color:P.text,textDecoration:done?"line-through":"none",textDecorationColor:P.textMuted,...(i.hl?{background:"linear-gradient(transparent 45%,#FFEE70 45%)",padding:"0 3px",borderRadius:2}:{})}}>{i.name}</span></label>
             <select aria-label="준비 시점" value={i.phase} onChange={e=>upd(i.id,{phase:Number(e.target.value)})} style={{...sel,background:P.periLt,color:P.periDk}}>{HS_PHASE.map(p=><option key={p.k} value={p.k}>{p.s} {p.l}</option>)}</select>
             <select aria-label="상태" value={i.status} onChange={e=>upd(i.id,{status:e.target.value})} style={{...sel,background:sb,color:sf}}>{HS_ST.map(s=><option key={s.k} value={s.k}>{s.l}</option>)}</select>
             <span style={{fontSize:16,fontWeight:700,color:amt>0?P.text:P.textMuted,minWidth:96,textAlign:"right",marginLeft:"auto"}}>{off?"":amt>0?fmtW(amt):"금액 미입력"}</span>
-            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);setCfMsg(null);setCfNote(null);}}>🔍 후보{nc>0?" "+nc:""}</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
+            <div style={{display:"flex",gap:5}}>{tip&&<button aria-label="팁 보기" style={{...chip,background:tipId===i.id?P.lavLt:"#fff"}} onClick={()=>setTipId(tipId===i.id?null:i.id)}>💡 팁</button>}<button style={chip} onClick={()=>{setCdId(i.id);setCf(C0);setCfMsg(null);setCfNote(null);}}>🔍 후보{nc>0?" "+nc:""}</button><button aria-label={i.hl?"형광펜 지우기":"형광펜 칠하기"} aria-pressed={!!i.hl} title="박람회 말고 따로 사도 되는 품목 표시" style={{...chip,background:i.hl?"#FFF6B0":"#fff"}} onClick={()=>upd(i.id,{hl:!i.hl})}>🖍️</button><button style={chip} onClick={()=>openEd(i)}>수정</button></div>
           </div>
           {(meta.length>0||(!off&&Number(i.paid)>0))&&<div style={{fontSize:14,color:P.textSub,margin:"7px 0 0 29px",lineHeight:1.6}}>{[...meta,(!off&&Number(i.paid)>0)?"결제 "+fmtW(Number(i.paid)):""].filter(Boolean).join("  /  ")}</div>}
           {i.memo&&<div style={{fontSize:14,color:P.textSub,margin:"5px 0 0 29px",lineHeight:1.6,whiteSpace:"pre-line"}}>📝 {i.memo}</div>}
