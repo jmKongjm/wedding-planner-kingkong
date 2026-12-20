@@ -410,6 +410,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsCands4){d.honsu=hsApplyCands(d.honsu,HS_CANDS4);d.hsCands4=true;}
   if(!d.hsTrim1){d.honsu=hsTrim1(d.honsu);d.hsTrim1=true;}
   if(!d.hsTrim2){d.honsu=hsTrim2(d.honsu);d.hsTrim2=true;}
+  if(!d.hsTrim3){d.honsu=hsTrim3(d.honsu);d.hsTrim3=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1064,6 +1065,11 @@ function hsTrim1(list){return(list||[]).map(i=>{
   return i;});}
 /* 2026.12.21 전세라 벽 타공 불가: TV는 스탠드형으로 메모 */
 function hsTrim2(list){return(list||[]).map(i=>i.id!=="hs_tv"?i:{...i,cands:(i.cands||[]).map(c=>/더 프레임/.test(c.name)&&!String(c.note||"").includes("타공 불가")?{...c,note:c.note+"\n전세라 벽 타공 불가: 스탠드형 모델로 TV장 위에 올리기"}:c)});}
+/* 2026.12.21 TV장은 월넛으로: 윈스턴 크림화이트는 참고용, 더 프레임 베젤 메모 수정 */
+function hsTrim3(list){return(list||[]).map(i=>{
+  if(i.id==="hs_tvstand")return{...i,cands:(i.cands||[]).map(c=>String(c.link||"").includes("goods/1026207")?{...c,name:c.name.replace("(킵)","(참고)"),note:"TV장은 월넛으로 결정. 크림화이트는 참고용"}:String(c.link||"").includes("goods/1148177")&&!String(c.note||"").includes("월넛 1순위")?{...c,note:"월넛 1순위. "+c.note}:c)};
+  if(i.id==="hs_tv")return{...i,cands:(i.cands||[]).map(c=>/더 프레임/.test(c.name)?{...c,note:String(c.note||"").replace("윈스턴 1800 위에 두면 양옆 17cm씩 남음","1800 TV장 위에 두면 양옆 17cm씩 남음").replace("베젤은 플랫 화이트나 티크","베젤은 월넛 TV장에 맞춰 티크나 브라운")}:c)};
+  return i;});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
