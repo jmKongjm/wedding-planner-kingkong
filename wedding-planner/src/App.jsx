@@ -402,6 +402,7 @@ function fresh(){return{clVer:CL_VER,planStart:new Date().toISOString().slice(0,
 function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)d.motto="";if(!d._deletedIds)d._deletedIds=[];if(!d.dismissedReminders)d.dismissedReminders=[];if(!d.milestones)d.milestones={photoDate:"",fittingDate:""};if(d.milestones.mainFittingDate!==undefined)delete d.milestones.mainFittingDate;
   if(d.keyDates)d.keyDates=d.keyDates.filter(k=>k.id!=="auto_photo"&&k.id!=="auto_fitting");
   if(!Array.isArray(d.honsu))d.honsu=hsSeed();if(!d.honsuDates)d.honsuDates={groom:"2027-01-29",bride:""};
+  if(!d.hsApplied1){d.honsu=hsApplySk(d.honsu);d.hsApplied1=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1030,6 +1031,17 @@ const hsAmt=i=>{const e=Number(i.est)||0,p=Number(i.paid)||0;return p>0&&(i.stat
 const hsBudget=data=>(data?.honsu||[]).filter(i=>!hsOff(i)&&hsAmt(i)>0).map(i=>{const a=hsAmt(i);return{id:"hsb_"+i.id,name:i.name,category:"home",unitPrice:a,qty:1,amount:a,paid:Number(i.paid)||0,payer:i.payer||"",payerEtc:i.payerEtc||"",honsu:true};});
 const allBudget=data=>[...(data?.budget||[]),...hsBudget(data)];
 
+/* 2026.12.20 세경 씨가 엑셀로 표시한 필요 여부를 혼수 목록에 한 번 반영 (필요: 1단계, 나중에: 2~3단계, 있음/가져오기: 이미 있음) */
+const HS_SK={
+ sofa:{phase:2,memo:"있으면 좋음(우선순위상 낮음)"},tvstand:{phase:3},shelf:{phase:1},desk:{phase:1},chair:{phase:1,status:"own",memo:"초록의자 1개 가져올 예정"},
+ fridge:{phase:1},washer:{phase:1,status:"check",memo:"이전 임차인이 두고 가는지 확인"},ac_room:{phase:1,status:"own",memo:"방에 1대 있음, 거실 에어컨은 X"},dryer:{phase:1},tv:{phase:2},ac_living:{phase:3},
+ vacuum:{phase:1},hairdryer:{phase:3,status:"own",memo:"세경씨 집에 헤어드라이어 있긴 함. 고데기는 내 집에서 챙기면 됨.\n있는거 쓰거나, 나중에 좋은거로 바꾸기"},air:{phase:1},iron:{phase:2},
+ dtable:{phase:2},dchair:{phase:2},rack:{phase:2},
+ range:{phase:1,status:"own",memo:"주방에 있음"},rice:{phase:1},micro:{phase:3,status:"own",memo:"일단 세경 집에 있는거 가져가기"},kettle:{phase:3,status:"own",memo:"일단 세경 집에 있는거 가져가기"},dish:{phase:2},water:{phase:2,memo:"일단 시켜먹기?"},
+ bedding:{phase:1},curtain:{phase:2},dishes:{phase:2},pots:{phase:2},towel:{phase:2},laundry:{phase:3,status:"own",memo:"일단 세경 집에 있는거 가져가기"},trash:{phase:3,status:"own",memo:"일단 세경 집에 있는거 가져가기"},internet:{phase:1},
+ mattress:{phase:1},bedframe:{phase:1},closet:{phase:1},dresser:{phase:2,memo:"정민이 입주할 때"},drawer:{phase:1}};
+function hsApplySk(list){const out=(list||[]).map(i=>{const k=i.id.replace(/^hs_/,"");const p=HS_SK[k];if(!p)return i;const pr=["order","done"].includes(i.status);return{...i,phase:p.phase,status:pr?i.status:(p.status||(i.status==="own"&&!p.status?"todo":i.status)),memo:p.memo!==undefined?p.memo:i.memo};});
+  if(!out.some(i=>i.id==="hs_c_rice_rack"))out.push({id:"hs_c_rice_rack",custom:true,cat:"dining",name:"수납장 (밥솥, 커피머신)",phase:2,status:"todo",est:0,paid:0,payer:"",payerEtc:"",store:"",delivDate:"",memo:"",cands:[]});return out;}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
   const[ph,setPh]=useState(1);const[cat,setCat]=useState("all");const[hideDone,setHideDone]=useState(false);const[tipId,setTipId]=useState(null);
