@@ -412,6 +412,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim2){d.honsu=hsTrim2(d.honsu);d.hsTrim2=true;}
   if(!d.hsTrim3){d.honsu=hsTrim3(d.honsu);d.hsTrim3=true;}
   if(!d.hsTrim4){d.honsu=hsTrim4(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS5);d.hsTrim4=true;}
+  if(!d.hsTrim5){d.honsu=hsTrim5(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS6);d.hsTrim5=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1076,6 +1077,11 @@ const HS_CANDS5={dtable:[{"name": "레트로하우스 오아르 린 포세린 �
 function hsTrim4(list){return(list||[]).map(i=>{if(i.id!=="hs_dtable")return i;
   const drop=/goods\/(1128749|1077402|1132881)/;
   return{...i,cands:(i.cands||[]).filter(c=>c.pick||!drop.test(String(c.link||""))).map(c=>/goods\/(2284692|3667008)/.test(String(c.link||""))&&!String(c.note||"").includes("도면상")?{...c,note:c.note+"\n도면상 주방 폭이 약 2.35m라 1800은 안 들어감"}:c)};});}
+/* 2026.12.25 사각을 원해서 원형 후보는 빼고, 에븐 1100을 1순위로. 1200은 실측이 넓을 때 후보로 */
+const HS_CANDS6={dtable:[{"name": "보니애 에븐 포세린 세라믹 식탁 1200 부채꼴 + 의자4 세트", "price": 296010, "store": "쿠팡", "link": "https://www.coupang.com/vp/products/8586438034", "note": "실측이 도면보다 넓을 때. 1200 x 750. 도면 기준이면 식탁 끝 통로가 약 55cm라 빠듯함. 주방 안쪽 폭이 2.45m 넘으면 OK"}, {"name": "베스트리빙 앨빈 로나 4인 1200 포세린 통세라믹 원목 식탁세트 (의자형)", "price": 679000, "store": "한샘몰", "link": "https://store.hanssem.com/goods/1128749", "note": "실측이 도면보다 넓을 때. 처음 추천했던 디자인. 내츄럴 원목 + 솔리드화이트 상판이면 화이트 주방에 맞음. 주방 안쪽 폭이 2.45m 넘을 때만"}, {"name": "보니애 론다 1200 세라믹 식탁세트 (의자4)", "price": 218150, "store": "한샘몰", "link": "https://store.hanssem.com/goods/1132881", "note": "실측이 도면보다 넓을 때. 좋아 보인다고 한 화이트 식탁. 가장 작은 사이즈가 1200이라 주방 안쪽 폭이 2.45m 넘을 때만"}]};
+function hsTrim5(list){return(list||[]).map(i=>{if(i.id!=="hs_dtable")return i;
+  const drop=/goods\/(1099746|1145219|984283)/;
+  return{...i,cands:(i.cands||[]).filter(c=>c.pick||!drop.test(String(c.link||""))).map(c=>/에븐 포세린 식탁 1100/.test(c.name)&&!String(c.note||"").startsWith("1순위")?{...c,note:"1순위. 도면 기준 주방에 들어가는 사각 세트. "+c.note}:c)};});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
