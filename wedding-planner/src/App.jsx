@@ -411,6 +411,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim1){d.honsu=hsTrim1(d.honsu);d.hsTrim1=true;}
   if(!d.hsTrim2){d.honsu=hsTrim2(d.honsu);d.hsTrim2=true;}
   if(!d.hsTrim3){d.honsu=hsTrim3(d.honsu);d.hsTrim3=true;}
+  if(!d.hsTrim4){d.honsu=hsTrim4(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS5);d.hsTrim4=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1070,6 +1071,11 @@ function hsTrim3(list){return(list||[]).map(i=>{
   if(i.id==="hs_tvstand")return{...i,cands:(i.cands||[]).map(c=>String(c.link||"").includes("goods/1026207")?{...c,name:c.name.replace("(킵)","(참고)"),note:"TV장은 월넛으로 결정. 크림화이트는 참고용"}:String(c.link||"").includes("goods/1148177")&&!String(c.note||"").includes("월넛 1순위")?{...c,note:"월넛 1순위. "+c.note}:c)};
   if(i.id==="hs_tv")return{...i,cands:(i.cands||[]).map(c=>/더 프레임/.test(c.name)?{...c,note:String(c.note||"").replace("윈스턴 1800 위에 두면 양옆 17cm씩 남음","1800 TV장 위에 두면 양옆 17cm씩 남음").replace("베젤은 플랫 화이트나 티크","베젤은 월넛 TV장에 맞춰 티크나 브라운")}:c)};
   return i;});}
+/* 2026.12.25 도면상 주방 안쪽 폭 약 2.35m: 1200 식탁 후보 정리, 지름 90~100 원형과 1100 사각 후보 추가 */
+const HS_CANDS5={dtable:[{"name": "레트로하우스 오아르 린 포세린 세라믹 원형 4인 식탁세트 1000 (의자4)", "price": 764900, "store": "한샘몰", "link": "https://store.hanssem.com/goods/1099746", "note": "추천 1순위(디자인). 클라우드 화이트 상판에 오크 내추럴 다리라 화이트 주방과 베이지 냉장고에 잘 맞음. 지름 100이라 한쪽을 벽에 붙이면 통로 약 75cm. 평소 3명, 손님 오면 4명"}, {"name": "레트로하우스 티어드 원형 수납 세라믹 식탁 1000 세트 (의자4)", "price": 492210, "store": "한샘몰", "link": "https://store.hanssem.com/goods/1145219", "note": "중간 가격. 지름 100 원형에 상판 아래 수납 칸이 있어서 좁은 주방에 유리. 프레임은 내추럴로"}, {"name": "라로퍼니처 캐슬 900 원형 포세린 통세라믹 식탁세트 (의자4)", "price": 257000, "store": "한샘몰", "link": "https://store.hanssem.com/goods/984283", "note": "가성비 1순위. 지름 90이라 통로가 가장 넉넉함(약 85cm). 의자는 아이보리투톤 4개로. 유광 상판"}, {"name": "보니애 에븐 포세린 식탁 1100 + 허쉬 의자4 세트", "price": 0, "store": "쿠팡", "link": "https://www.coupang.com/np/campaigns/6733/components/184576", "note": "사각형을 원할 때. 정가 529,000원에서 45% 할인 표시, 실제 가격은 쿠팡에서 확인. 1100이라 통로가 약 65cm로 빠듯함. 표시된 상판은 그레이라 화이트 옵션 확인 필요"}]};
+function hsTrim4(list){return(list||[]).map(i=>{if(i.id!=="hs_dtable")return i;
+  const drop=/goods\/(1128749|1077402|1132881)/;
+  return{...i,cands:(i.cands||[]).filter(c=>c.pick||!drop.test(String(c.link||""))).map(c=>/goods\/(2284692|3667008)/.test(String(c.link||""))&&!String(c.note||"").includes("도면상")?{...c,note:c.note+"\n도면상 주방 폭이 약 2.35m라 1800은 안 들어감"}:c)};});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
