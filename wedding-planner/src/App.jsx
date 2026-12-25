@@ -417,6 +417,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsCands8){d.honsu=hsApplyCands(d.honsu,HS_CANDS8);d.hsCands8=true;}
   if(!d.hsTrim6){d.honsu=hsTrim6(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS9);d.hsTrim6=true;}
   if(!d.hsTrim7){d.honsu=hsTrim7(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS10);d.hsTrim7=true;}
+  if(!d.hsTrim8){d.honsu=hsTrim8(d.honsu);d.hsTrim8=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1096,6 +1097,9 @@ function hsTrim6(list){const R=[["도면상 주방 폭이 약 2.35m라 1800은 �
 /* 2026.12.25 분위기 기준 추가 추천 2개 */
 const HS_CANDS10={dtable:[{"name": "아르보 오드리 원목 세라믹 식탁 1200 + 오드리 의자 4개", "price": 660000, "store": "오늘의집", "link": "https://store.ohou.se/goods/3558571", "note": "무드 1순위. 식탁 276,000 + 의자 2개 192,000 x 2, 무료배송. 1200 x 800 x 740, 밝은 세라믹 상판에 가는 월넛톤 다리, 베이지 방석. 브라운 주방장, 월넛 TV장과 이어짐. 식탁 끝 통로 약 85cm(추정)"}, {"name": "아르보 소피 원목 세라믹 식탁 1200 아이보리", "price": 367000, "store": "오늘의집", "link": "https://store.ohou.se/goods/3722004", "note": "밝은 쪽 추천. 식탁만의 가격, 배송비 40,000 착불. 소피 의자는 옵션 표시가 116,000이라 1개 값이면 의자 4개 포함 831,000. 1200 x 800 x 730. 통아이보리 목재라 주방이 가장 환해 보임"}]};
 function hsTrim7(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^홈앤힐 알벤/.test(c.name)?{...c,note:String(c.note||"").replace(/^1순위\. /,"공간과 가격 1순위. ")}:c)});}
+/* 2026.12.25 주방장(로즈 브라운)과 그레이지 벽지 색 기준 식탁 최종 순위 */
+function hsTrim8(list){const R=[[/^아르보 오드리/,/^무드 1순위\. /,"최종 1순위. "],[/^홈앤힐 알벤/,/^공간과 가격 1순위\. /,"최종 2순위. "],[/^홈앤힐 에단/,/^2순위\. /,"최종 3순위. "],[/^아르보 소피/,/^밝은 쪽 추천\. /,"순위 밖(나무 느낌이 없음). "]];
+  return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
