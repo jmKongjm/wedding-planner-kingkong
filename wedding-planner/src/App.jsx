@@ -415,6 +415,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim5){d.honsu=hsTrim5(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS6);d.hsTrim5=true;}
   if(!d.hsCands7){d.honsu=hsApplyCands(d.honsu,HS_CANDS7);d.hsCands7=true;}
   if(!d.hsCands8){d.honsu=hsApplyCands(d.honsu,HS_CANDS8);d.hsCands8=true;}
+  if(!d.hsTrim6){d.honsu=hsTrim6(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS9);d.hsTrim6=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1086,6 +1087,11 @@ function hsTrim5(list){return(list||[]).map(i=>{if(i.id!=="hs_dtable")return i;
   return{...i,cands:(i.cands||[]).filter(c=>c.pick||!drop.test(String(c.link||""))).map(c=>/에븐 포세린 식탁 1100/.test(c.name)&&!String(c.note||"").startsWith("1순위")?{...c,note:"1순위. 도면 기준 주방에 들어가는 사각 세트. "+c.note}:c)};});}
 const HS_CANDS7={dtable:[{"name": "퍼리든 도프트 타원 세라믹 식탁", "price": 0, "store": "쿠팡", "link": "https://www.coupang.com/vp/products/9846522726?itemId=24594650070&vendorItemId=91606250842", "note": "정민 님이 고른 후보. 크기와 가격은 상세에서 확인 필요. 타원 1200 이하면 끝이 둥글어 1200 사각보다 통로가 조금 덜 답답함. 사각 옵션이 있으면 1100 이하로"}]};
 const HS_CANDS8={dtable:[{"name": "홈앤힐 알벤 타원형 양면 포세린 세라믹 식탁 1200 (의자 3+1)", "price": 199000, "store": "오늘의집", "link": "https://ohou.se/store/category?category_id=10270018", "note": "타원 1순위. 1200 타원이라 끝이 둥글어 1200 사각보다 덜 답답함. 다만 주방 안쪽 폭이 2.45m 넘을 때만 추천. 다리가 철제라 색 확인. 리뷰 244개, 평점 4.8"}]};
+/* 2026.12.25 도면을 다시 재서 주방 폭 정정(약 2.7m). 알벤은 의자 별도라 가격과 링크 수정 */
+const HS_CANDS9={dtable:[{"name": "홈앤힐 에단 수납형 원목 포세린 세라믹 식탁 1400 + 의자 4개", "price": 777000, "store": "오늘의집", "link": "https://store.ohou.se/goods/4157958", "note": "2순위. 식탁 399,000 + 의자 2개입 189,000 x 2. 월넛톤이 브라운 주방장, 월넛 TV장과 잘 맞지만 가장 작은 크기가 1400 x 800이고 다리가 넓은 판이라 묵직해 보임. 식탁 끝 통로 약 65cm"}, {"name": "쿠팡 식탁 후보 (상품명 확인 필요)", "price": 0, "store": "쿠팡", "link": "https://www.coupang.com/vp/products/9724978717?itemId=26835012725&vendorItemId=93805015085", "note": "정민 님이 고른 후보. 쿠팡 페이지가 열리지 않아 크기, 색, 가격 확인 필요"}]};
+const HS_ALBEN={"name": "홈앤힐 알벤 타원 세라믹 식탁 1200 + 보니 의자 4개 (아이보리)", "price": 408000, "link": "https://store.ohou.se/goods/3833252", "note": "1순위. 식탁 219,000(12/27까지, 이후 249,000) + 보니 의자 3+1 189,000(이번 주까지). 배송비 48,000 착불 별도. 1200 x 820 x 750, 화이트와 스톤그레이 양면. 식탁 끝 통로 약 85cm, 주문 전 주방 폭 실측"};
+function hsTrim6(list){const R=[["도면상 주방 폭이 약 2.35m라 1800은 안 들어감","1800은 이 주방에 너무 큼"],["실측이 도면보다 넓을 때. ","도면을 다시 재 보니 1200도 들어감(식탁 끝 통로 약 85cm). "],[" 도면 기준이면 식탁 끝 통로가 약 55cm라 빠듯함. 주방 안쪽 폭이 2.45m 넘으면 OK",""],[" 주방 안쪽 폭이 2.45m 넘을 때만",""],[" 가장 작은 사이즈가 1200이라 주방 안쪽 폭이 2.45m 넘을 때만",""],["1순위. 도면 기준 주방에 들어가는 사각 세트. ",""],[" 1100이라 통로가 약 65cm로 빠듯함."," 통로 약 95cm."]].sort((a,b)=>b[0].length-a[0].length);
+  return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^홈앤힐 알벤/.test(c.name)&&/category_id=10270018/.test(String(c.link||""))?{...c,...HS_ALBEN}:{...c,note:R.reduce((n,[a,b])=>n.split(a).join(b),String(c.note||""))})});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
