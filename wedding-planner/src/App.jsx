@@ -414,6 +414,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim4){d.honsu=hsTrim4(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS5);d.hsTrim4=true;}
   if(!d.hsTrim5){d.honsu=hsTrim5(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS6);d.hsTrim5=true;}
   if(!d.hsCands7){d.honsu=hsApplyCands(d.honsu,HS_CANDS7);d.hsCands7=true;}
+  if(!d.hsCands8){d.honsu=hsApplyCands(d.honsu,HS_CANDS8);d.hsCands8=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1084,6 +1085,7 @@ function hsTrim5(list){return(list||[]).map(i=>{if(i.id!=="hs_dtable")return i;
   const drop=/goods\/(1099746|1145219|984283)/;
   return{...i,cands:(i.cands||[]).filter(c=>c.pick||!drop.test(String(c.link||""))).map(c=>/에븐 포세린 식탁 1100/.test(c.name)&&!String(c.note||"").startsWith("1순위")?{...c,note:"1순위. 도면 기준 주방에 들어가는 사각 세트. "+c.note}:c)};});}
 const HS_CANDS7={dtable:[{"name": "퍼리든 도프트 타원 세라믹 식탁", "price": 0, "store": "쿠팡", "link": "https://www.coupang.com/vp/products/9846522726?itemId=24594650070&vendorItemId=91606250842", "note": "정민 님이 고른 후보. 크기와 가격은 상세에서 확인 필요. 타원 1200 이하면 끝이 둥글어 1200 사각보다 통로가 조금 덜 답답함. 사각 옵션이 있으면 1100 이하로"}]};
+const HS_CANDS8={dtable:[{"name": "홈앤힐 알벤 타원형 양면 포세린 세라믹 식탁 1200 (의자 3+1)", "price": 199000, "store": "오늘의집", "link": "https://ohou.se/store/category?category_id=10270018", "note": "타원 1순위. 1200 타원이라 끝이 둥글어 1200 사각보다 덜 답답함. 다만 주방 안쪽 폭이 2.45m 넘을 때만 추천. 다리가 철제라 색 확인. 리뷰 244개, 평점 4.8"}]};
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
