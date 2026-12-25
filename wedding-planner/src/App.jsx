@@ -418,6 +418,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim6){d.honsu=hsTrim6(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS9);d.hsTrim6=true;}
   if(!d.hsTrim7){d.honsu=hsTrim7(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS10);d.hsTrim7=true;}
   if(!d.hsTrim8){d.honsu=hsTrim8(d.honsu);d.hsTrim8=true;}
+  if(!d.hsTrim9){d.honsu=hsTrim9(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS11);d.hsTrim9=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1099,6 +1100,12 @@ const HS_CANDS10={dtable:[{"name": "아르보 오드리 원목 세라믹 식탁 
 function hsTrim7(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^홈앤힐 알벤/.test(c.name)?{...c,note:String(c.note||"").replace(/^1순위\. /,"공간과 가격 1순위. ")}:c)});}
 /* 2026.12.25 주방장(로즈 브라운)과 그레이지 벽지 색 기준 식탁 최종 순위 */
 function hsTrim8(list){const R=[[/^아르보 오드리/,/^무드 1순위\. /,"최종 1순위. "],[/^홈앤힐 알벤/,/^공간과 가격 1순위\. /,"최종 2순위. "],[/^홈앤힐 에단/,/^2순위\. /,"최종 3순위. "],[/^아르보 소피/,/^밝은 쪽 추천\. /,"순위 밖(나무 느낌이 없음). "]];
+  return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
+/* 2026.12.25 실사용 후기 확인 후 최종 순위 수정, 가죽 의자 추가 */
+const HS_CANDS11={dchair:[{"name": "나누벨 로엘 원목 가죽 의자 아이보리 2개 세트", "price": 185600, "store": "오늘의집", "link": "https://store.ohou.se/goods/2448692", "note": "최종 1순위 의자. 알벤 화이트 상판과 짝. PU가죽이라 물티슈로 닦기 쉬움, 월넛톤 원목 다리. 4개면 2세트 371,200 + 배송비 30,000 착불. 옵션: 원목 가죽 의자 set, 아이보리 + 아이보리. 얼룩이 걱정이면 브라운 + 브라운. 리뷰 4개뿐이라 나무색은 받아서 확인"}]};
+function hsTrim9(list){const R=[
+  [/^홈앤힐 알벤 타원 세라믹/,/^최종 2순위\. /,"최종 1순위(식탁만, 의자는 로엘 가죽 의자로). 옵션: 4인 1200, 타원 양면, 화이트 면을 위로. 보니 의자는 발수 천이라 얼룩 관리가 더 어려움. "],
+  [/^아르보 오드리/,/^최종 1순위\. /,"최종 2순위. 후기 사진에서는 나무가 검정에 가까운 진갈색. 방석은 패브릭 무늬 가죽이라 닦임. 하자와 의자 스크래치 후기 있음. "]];
   return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
