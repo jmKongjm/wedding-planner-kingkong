@@ -419,6 +419,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim7){d.honsu=hsTrim7(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS10);d.hsTrim7=true;}
   if(!d.hsTrim8){d.honsu=hsTrim8(d.honsu);d.hsTrim8=true;}
   if(!d.hsTrim9){d.honsu=hsTrim9(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS11);d.hsTrim9=true;}
+  if(!d.hsCands12){d.honsu=hsApplyCands(d.honsu,HS_CANDS12);d.hsCands12=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1107,6 +1108,8 @@ function hsTrim9(list){const R=[
   [/^홈앤힐 알벤 타원 세라믹/,/^최종 2순위\. /,"최종 1순위(식탁만, 의자는 로엘 가죽 의자로). 옵션: 4인 1200, 타원 양면, 화이트 면을 위로. 보니 의자는 발수 천이라 얼룩 관리가 더 어려움. "],
   [/^아르보 오드리/,/^최종 1순위\. /,"최종 2순위. 후기 사진에서는 나무가 검정에 가까운 진갈색. 방석은 패브릭 무늬 가죽이라 닦임. 하자와 의자 스크래치 후기 있음. "]];
   return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
+/* 2026.12.26 LG 액자형 TV 후보 추가 */
+const HS_CANDS12={tv:[{"name": "LG 갤러리 TV AI 65형 (65LX7BKNA)", "price": 2490000, "store": "LG전자", "link": "https://www.lge.co.kr/product/tvs/65lx7bkna", "note": "더 프레임과 비슷한 LG 액자형 TV. 스탠드 설치 가능, 스탠드 포함 1467 x 882(또는 912) x 315mm라 1800 TV장에 맞음. 스노우 화이트 프레임 기본, 월넛 프레임은 별도 155,800원. 화질은 해외 전문 리뷰에서 평이 낮아 매장에서 더 프레임과 비교 필요. LG 냉장고, 세탁기와 묶음 견적용"}]};
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
