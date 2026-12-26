@@ -421,6 +421,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim9){d.honsu=hsTrim9(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS11);d.hsTrim9=true;}
   if(!d.hsCands12){d.honsu=hsApplyCands(d.honsu,HS_CANDS12);d.hsCands12=true;}
   if(!d.hsTrim10){d.honsu=hsTrim10(d.honsu);d.hsTrim10=true;}
+  if(!d.hsTrim11){d.honsu=hsTrim11(d.honsu);d.hsTrim11=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1116,6 +1117,12 @@ function hsTrim10(list){return(list||[]).map(i=>i.id!=="hs_tv"?i:{...i,cands:(i.
   if(/KQ65LSH03EFXKR/.test(c.name)&&!Number(c.price))return{...c,price:2247610,link:c.link||"https://prod.danawa.com/info/?pcode=122720668",note:"12/27 다나와 최저가. 스탠드 + 플랫 브라운 베젤 포함 2,247,610원, 플랫 화이트 2,458,480원. "+String(c.note||"").replace(" 가격은 박람회에서 확인.","")};
   if(/65LX7BKNA/.test(c.name)&&Number(c.price)===2490000)return{...c,price:2420000,note:"12/27 공식몰 쿠폰가 2,420,000원(판매가 2,650,000원, 카드 할인까지 최대 적용 시 2,250,600원). "+String(c.note||"")};
   return c;})});}
+/* 2026.12.27 바닥, 벽지, 주방장 색 기준 식탁 순위 재정리 */
+function hsTrim11(list){const R=[
+  [/^홈앤힐 에단/,/^최종 3순위\. /,"최종 1순위(세경 님 추천). 후기 실물 사진에서 밝은 바닥, 회베이지 벽과 잘 어울림. 1400 x 800 x 740, 고무나무 원목에 월넛톤, 의자는 실리콘 레더라 닦기 쉬움. 주방장 앞에서 맞은편 벽까지 2.2m 이상이면 통로 80cm로 편하고, 2.05m면 65cm로 좁음. 재고 나서 주문. "],
+  [/^홈앤힐 알벤 타원 세라믹/,/^최종 1순위\(/,"주방이 좁을 때 1순위("],
+  [/^아르보 오드리/,/^최종 2순위\. /,"주방이 좁을 때 2순위. "]];
+  return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
