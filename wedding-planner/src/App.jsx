@@ -424,6 +424,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim11){d.honsu=hsTrim11(d.honsu);d.hsTrim11=true;}
   if(!d.hsTrim12){d.honsu=hsTrim12(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS13);d.hsTrim12=true;}
   if(!d.hsTrim13){d.honsu=hsTrim13(d.honsu);d.hsTrim13=true;}
+  if(!d.hsCands14){d.honsu=hsApplyCands(d.honsu,HS_CANDS14);d.hsCands14=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1130,6 +1131,8 @@ const HS_CANDS13={dtable:[{"name": "오크빌 지헨 확장형 원목 세라믹 
 function hsTrim12(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^홈앤힐 알벤 타원 세라믹/.test(c.name)?{...c,note:"제외(세경 님이 철제 다리를 좋아하지 않음). "+String(c.note||"").replace(/^주방이 좁을 때 1순위/,"")}:c)});}
 /* 2026.12.27 확장형은 이음새 걱정으로 보류 */
 function hsTrim13(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^오크빌 지헨|^바라하우스 오브/.test(c.name)&&!/^보류/.test(String(c.note||""))?{...c,note:"보류(상판 이음새로 음식이 흘러 들어갈까 걱정). "+String(c.note||"").replace(/^1200 대안 1순위\. /,"")}:c)});}
+/* 2026.12.27 반타원 월넛 세라믹 식탁 추가 */
+const HS_CANDS14={dtable:[{"name": "브리츠 반타원 원목 세라믹 식탁 1400 월넛", "price": 179000, "store": "오늘의집", "link": "https://store.ohou.se/goods/4317820", "note": "반타원 1순위. 벽 쪽은 평평, 통로 쪽은 둥긂. 크림색 포세린 세라믹 상판, 월넛색 고무나무 원목 다리, 이음새 없음. 1400 x 800 x 730. 반타원은 1400이 가장 작음(1200 제작 미정). 식탁 단품 가격, 배송비 50,000 착불. 전용 의자는 패브릭이라 로엘 가죽 의자 추천(4개 371,200 + 배송비 30,000). 수납 없음, 후기 3개뿐"}]};
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
