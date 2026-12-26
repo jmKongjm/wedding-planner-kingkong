@@ -420,6 +420,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim8){d.honsu=hsTrim8(d.honsu);d.hsTrim8=true;}
   if(!d.hsTrim9){d.honsu=hsTrim9(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS11);d.hsTrim9=true;}
   if(!d.hsCands12){d.honsu=hsApplyCands(d.honsu,HS_CANDS12);d.hsCands12=true;}
+  if(!d.hsTrim10){d.honsu=hsTrim10(d.honsu);d.hsTrim10=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1110,6 +1111,11 @@ function hsTrim9(list){const R=[
   return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>{const r=R.find(x=>x[0].test(c.name));return r?{...c,note:String(c.note||"").replace(r[1],r[2])}:c;})});}
 /* 2026.12.26 LG 액자형 TV 후보 추가 */
 const HS_CANDS12={tv:[{"name": "LG 갤러리 TV AI 65형 (65LX7BKNA)", "price": 2490000, "store": "LG전자", "link": "https://www.lge.co.kr/product/tvs/65lx7bkna", "note": "더 프레임과 비슷한 LG 액자형 TV. 스탠드 설치 가능, 스탠드 포함 1467 x 882(또는 912) x 315mm라 1800 TV장에 맞음. 스노우 화이트 프레임 기본, 월넛 프레임은 별도 155,800원. 화질은 해외 전문 리뷰에서 평이 낮아 매장에서 더 프레임과 비교 필요. LG 냉장고, 세탁기와 묶음 견적용"}]};
+/* 2026.12.27 확인한 TV 가격으로 수정 */
+function hsTrim10(list){return(list||[]).map(i=>i.id!=="hs_tv"?i:{...i,cands:(i.cands||[]).map(c=>{
+  if(/KQ65LSH03EFXKR/.test(c.name)&&!Number(c.price))return{...c,price:2247610,link:c.link||"https://prod.danawa.com/info/?pcode=122720668",note:"12/27 다나와 최저가. 스탠드 + 플랫 브라운 베젤 포함 2,247,610원, 플랫 화이트 2,458,480원. "+String(c.note||"").replace(" 가격은 박람회에서 확인.","")};
+  if(/65LX7BKNA/.test(c.name)&&Number(c.price)===2490000)return{...c,price:2420000,note:"12/27 공식몰 쿠폰가 2,420,000원(판매가 2,650,000원, 카드 할인까지 최대 적용 시 2,250,600원). "+String(c.note||"")};
+  return c;})});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
