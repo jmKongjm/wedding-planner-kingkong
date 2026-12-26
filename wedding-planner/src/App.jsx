@@ -423,6 +423,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsTrim10){d.honsu=hsTrim10(d.honsu);d.hsTrim10=true;}
   if(!d.hsTrim11){d.honsu=hsTrim11(d.honsu);d.hsTrim11=true;}
   if(!d.hsTrim12){d.honsu=hsTrim12(d.honsu);d.honsu=hsApplyCands(d.honsu,HS_CANDS13);d.hsTrim12=true;}
+  if(!d.hsTrim13){d.honsu=hsTrim13(d.honsu);d.hsTrim13=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1127,6 +1128,8 @@ function hsTrim11(list){const R=[
 /* 2026.12.27 에단 대안(1200) 추가, 세경 님 취향 반영 */
 const HS_CANDS13={dtable:[{"name": "오크빌 지헨 확장형 원목 세라믹 식탁 950/1200 월넛", "price": 279000, "store": "오늘의집", "link": "https://store.ohou.se/goods/3576345", "note": "1200 대안 1순위. 평소 950(통로 약 110cm), 손님 오면 1200(통로 약 85cm). 폭 700, 고무나무 원목 다리, 후기 209개 4.9. 실물 나무색이 에단과 비슷한 다크 월넛. 식탁만의 가격, 배송비 30,000 착불. 지헨 체어 81,000 x 4 더하면 603,000 + 배송비. 수납은 없음"}, {"name": "바라하우스 오브 확장형 원목 세라믹 식탁 950/1200 월넛", "price": 339000, "store": "오늘의집", "link": "https://store.ohou.se/goods/4183620", "note": "끝이 둥근 확장형. 모양이 에단과 비슷하고 나무색은 더 밝고 붉은 월넛. 식탁만의 가격, 배송비 40,000 착불. 후기 4개뿐이라 실물 확인 필요. 수납은 없음"}, {"name": "스칸디아 우디 1200 반타원 수납 원목 식탁", "price": 169000, "store": "오늘의집", "link": "https://store.ohou.se/goods/2243701", "note": "벽 쪽 평평, 통로 쪽 둥근 모양에 상판 아래 수납칸 있음. 단점: 상판까지 붉은 원목이라 우리 주방에는 무겁고, 세라믹이 아니라 얼룩 관리 필요. 배송비 25,000 착불"}]};
 function hsTrim12(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^홈앤힐 알벤 타원 세라믹/.test(c.name)?{...c,note:"제외(세경 님이 철제 다리를 좋아하지 않음). "+String(c.note||"").replace(/^주방이 좁을 때 1순위/,"")}:c)});}
+/* 2026.12.27 확장형은 이음새 걱정으로 보류 */
+function hsTrim13(list){return(list||[]).map(i=>i.id!=="hs_dtable"?i:{...i,cands:(i.cands||[]).map(c=>/^오크빌 지헨|^바라하우스 오브/.test(c.name)&&!/^보류/.test(String(c.note||""))?{...c,note:"보류(상판 이음새로 음식이 흘러 들어갈까 걱정). "+String(c.note||"").replace(/^1200 대안 1순위\. /,"")}:c)});}
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
