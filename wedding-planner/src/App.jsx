@@ -433,6 +433,7 @@ function migrateData(d){if(!d)return d;if(!d.theme)d.theme="garden";if(!d.motto)
   if(!d.hsSofa18){d.honsu=hsSofaDrop(d.honsu);d.hsSofa18=true;}
   if(!d.hsCands19){d.honsu=hsApplyCands(d.honsu,HS_CANDS19);d.hsCands19=true;}
   if(!d.hsBuy20){d.honsu=hsBuy20(d.honsu);d.hsBuy20=true;}
+  if(!d.hsCands20){d.honsu=hsApplyCands(hsFix20(d.honsu),HS_CANDS20);d.hsCands20=true;}
   if(!d.checklist)return d;
   /* Check if template has changed — compare item IDs */
   const templateIds=new Set();CL_TEMPLATE.forEach(p=>p.items.forEach(i=>templateIds.add(i.id)));
@@ -1158,6 +1159,8 @@ const hsBuy20=l=>{const add=(memo,t)=>String(memo||"").includes(t)?memo:[memo,t]
   if(i.id==="hs_dtable")return{...i,status:"order",est:656000,paid:656000,store:"오늘의집",memo:add(i.memo,"12/27 주문: 보니애 오슬로 1400 월넛 + 2인 벤치 + 의자 2, 656,000원(의자 포함)"),cands:(i.cands||[]).map(c=>({...c,pick:c.link==="https://store.ohou.se/goods/3480574"}))};
   if(i.id==="hs_dchair")return{...i,status:"order",memo:add(i.memo,"식탁 세트에 포함(2인 벤치 1 + 의자 2). 금액은 식탁에 합쳐 적음")};
   return i;});};
+const HS_CANDS20={sofa:[{"name": "한샘 밀로 패브릭소파 3인용 (오트밀)", "price": 669000, "store": "한샘몰", "link": "https://store.hanssem.com/goods/777039", "note": "12/28 추가. 다리 있는 버전. 2000 x 900 x 850, 다리 높이 14cm라 로봇청소기가 들어감. 좌방석 높이 45, 깊이 52. 4.8점 후기 357개. 다리는 가는 검정 철제. 커버 분리 세탁 가능하다는 후기"}, {"name": "한샘 모아 모듈형 패브릭소파 3인 (오트밀)", "price": 754000, "store": "한샘몰", "link": "https://store.hanssem.com/goods/786840", "note": "12/28 확인. 2520 x 940 x 680, 좌방석 높이 37(낮은 편), 깊이 64. 4.8점 후기 269개. 다리 없는 모듈형"}, {"name": "에이비퍼니쳐 데니쉬 OTE 패브릭 빈티지 모듈 소파 (초록)", "price": 0, "store": "오늘의집", "link": "https://store.ohou.se/goods/3345977", "note": "12/28 정민 님이 보낸 링크. 초록 포인트로 하나 두고 싶은 것. 나중에 볼 것"}]};
+const hsFix20=l=>(l||[]).map(i=>i.id==="hs_sofa"?{...i,cands:(i.cands||[]).filter(c=>c.link!=="https://store.hanssem.com/goods/825536"&&c.link!=="https://store.ohou.se/goods/3180192").map(c=>c.link==="https://store.hanssem.com/goods/786845"&&!String(c.note||"").includes("12/28 확인")?{...c,note:(c.note||"")+"\n12/28 확인: 3080 x 1820 x 680. 거실 폭 3.6m에서 TV장까지 약 1.4m만 남고 소파 벽을 거의 다 차지해서 비추천"}:c.link==="https://store.hanssem.com/goods/1122208"&&!String(c.note||"").includes("12/28 확인")?{...c,note:(c.note||"")+"\n12/28 확인: 2100 x 900 x 690, 좌방석 높이 45"}:c)}:i.id==="hs_tvstand"?{...i,cands:(i.cands||[]).filter(c=>c.link!=="https://store.ohou.se/goods/4094179").map(c=>c.link==="https://store.ohou.se/goods/705719"&&!String(c.note||"").includes("12/28 확인")?{...c,price:420000,note:"정민 님이 디자인이 제일 마음에 든다고 한 후보. 12/28 확인: 1800은 420,000원(340,000원은 1200 가격), 배송비 20,000원 착불(지역별). 1800 x 400 x 430, 가운데 서랍 2개, 양끝은 살 사이로 열린 선반. 아카시아 집성 원목이라 조각 무늬가 보임. 4.9점 후기 33개"}:c)}:i);
 function hsApplyCands(list,map=HS_CANDS){return(list||[]).map(i=>{const add=map[i.id.replace(/^hs_/,"")];if(!add)return i;const cs=i.cands||[];const nw=add.filter(a=>!cs.some(c=>(a.link&&c.link===a.link)||c.name===a.name)).map((a,n)=>({id:"c"+Date.now()+"_"+i.id+"_"+n,...a,pick:false}));return nw.length?{...i,cands:[...cs,...nw]}:i;});}
 function HonsuTab({data,setData,showT}){
   const items=data.honsu||[];const hd=data.honsuDates||{};
